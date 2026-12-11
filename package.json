@@ -1,0 +1,15 @@
+{
+  "name": "site-status-api",
+  "version": "1.0.0",
+  "description": "API que monitora o status de sites e expõe o status atual para qualquer front-end",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

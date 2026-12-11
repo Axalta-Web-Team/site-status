@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Status dos sites</title>
+  <meta name="description" content="Status em tempo real dos sites Axalta, Cromax, Spies Hecker, Standox e ColorSystem.">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    // Aplica o tema antes de pintar a página, para não piscar.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 4h18l6 6v18H10l-6-6z' fill='%23FF2E88'/></svg>">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <p class="wordmark">Status dos sites</p>
+    <div class="topbar-right">
+      <p class="live" id="live" data-state="connecting">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="live-text">Conectando</span>
+      </p>
+      <p class="updated" id="updated" aria-live="off"></p>
+      <button class="theme-toggle" id="theme-toggle" type="button"></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-live="polite">
+      <h1 class="headline" id="headline" data-text="Verificando os sites">Verificando os sites</h1>
+      <p class="subline" id="subline">Conectando ao monitor.</p>
+      <dl class="tally" id="tally" hidden>
+        <div class="tally-item" data-status="up"><dt>No ar</dt><dd id="count-up">0</dd></div>
+        <div class="tally-item" data-status="degraded"><dt>Lentos</dt><dd id="count-degraded">0</dd></div>
+        <div class="tally-item" data-status="down"><dt>Fora do ar</dt><dd id="count-down">0</dd></div>
+      </dl>
+    </section>
+
+    <section aria-label="Sites monitorados">
+      <ul class="grid" id="grid"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p id="footer-text">Verificação automática a cada 60 segundos.</p>
+    <p><a id="api-link" href="#">Ver os dados em JSON</a></p>
+  </footer>
+
+  <template id="chip-template">
+    <li class="chip" data-status="unknown">
+      <div class="chip-frame">
+        <div class="chip-body">
+          <div class="chip-head">
+            <h2 class="chip-name"></h2>
+            <a class="chip-link" target="_blank" rel="noopener"></a>
+          </div>
+          <p class="chip-ms"><span class="chip-ms-value">—</span><span class="chip-ms-unit">ms</span></p>
+          <p class="chip-status"></p>
+          <p class="chip-detail"></p>
+          <div class="chip-history" role="img"></div>
+          <p class="chip-history-label">Última hora</p>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

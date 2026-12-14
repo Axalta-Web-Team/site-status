@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pl" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Status dos sites</title>
-  <meta name="description" content="Status em tempo real dos sites Axalta, Cromax, Spies Hecker, Standox e ColorSystem.">
+  <title>Status stron</title>
+  <meta name="description" content="Status stron Axalta, Cromax, Spies Hecker, Standox i ColorSystem w czasie rzeczywistym.">
   <meta name="color-scheme" content="dark light">
   <script>
-    // Aplica o tema antes de pintar a página, para não piscar.
+    // Ustawia motyw przed narysowaniem strony, żeby nie migała.
     (function () {
       var saved = null;
       try { saved = localStorage.getItem('theme'); } catch (e) {}
@@ -23,11 +23,11 @@
   <div class="backdrop" aria-hidden="true"></div>
 
   <header class="topbar">
-    <p class="wordmark">Status dos sites</p>
+    <p class="wordmark">Status stron</p>
     <div class="topbar-right">
       <p class="live" id="live" data-state="connecting">
         <span class="live-dot" aria-hidden="true"></span>
-        <span id="live-text">Conectando</span>
+        <span id="live-text">Łączenie</span>
       </p>
       <p class="updated" id="updated" aria-live="off"></p>
       <button class="theme-toggle" id="theme-toggle" type="button"></button>
@@ -36,23 +36,23 @@
 
   <main>
     <section class="hero" aria-live="polite">
-      <h1 class="headline" id="headline" data-text="Verificando os sites">Verificando os sites</h1>
-      <p class="subline" id="subline">Conectando ao monitor.</p>
+      <h1 class="headline" id="headline" data-text="Sprawdzanie stron">Sprawdzanie stron</h1>
+      <p class="subline" id="subline">Łączenie z monitorem.</p>
       <dl class="tally" id="tally" hidden>
-        <div class="tally-item" data-status="up"><dt>No ar</dt><dd id="count-up">0</dd></div>
-        <div class="tally-item" data-status="degraded"><dt>Lentos</dt><dd id="count-degraded">0</dd></div>
-        <div class="tally-item" data-status="down"><dt>Fora do ar</dt><dd id="count-down">0</dd></div>
+        <div class="tally-item" data-status="up"><dt>Dostępne</dt><dd id="count-up">0</dd></div>
+        <div class="tally-item" data-status="degraded"><dt>Wolne</dt><dd id="count-degraded">0</dd></div>
+        <div class="tally-item" data-status="down"><dt>Niedostępne</dt><dd id="count-down">0</dd></div>
       </dl>
     </section>
 
-    <section aria-label="Sites monitorados">
+    <section aria-label="Monitorowane strony">
       <ul class="grid" id="grid"></ul>
     </section>
   </main>
 
   <footer class="footer">
-    <p id="footer-text">Verificação automática a cada 60 segundos.</p>
-    <p><a id="api-link" href="#">Ver os dados em JSON</a></p>
+    <p id="footer-text">Automatyczne sprawdzanie co 60 sekund.</p>
+    <p><a id="api-link" href="#">Zobacz dane w formacie JSON</a></p>
   </footer>
 
   <template id="chip-template">
@@ -67,7 +67,7 @@
           <p class="chip-status"></p>
           <p class="chip-detail"></p>
           <div class="chip-history" role="img"></div>
-          <p class="chip-history-label">Última hora</p>
+          <p class="chip-history-label">Ostatnia godzina</p>
         </div>
       </div>
     </li>

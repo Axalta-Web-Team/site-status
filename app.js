@@ -29,8 +29,8 @@
   /* ---------------- Tema ---------------- */
   function applyThemeLabel() {
     var dark = document.documentElement.dataset.theme === 'dark';
-    els.themeToggle.textContent = dark ? 'Modo claro' : 'Modo escuro';
-    els.themeToggle.setAttribute('aria-label', dark ? 'Mudar para o modo claro' : 'Mudar para o modo escuro');
+    els.themeToggle.textContent = dark ? 'Tryb jasny' : 'Tryb ciemny';
+    els.themeToggle.setAttribute('aria-label', dark ? 'Przełącz na tryb jasny' : 'Przełącz na tryb ciemny');
   }
   els.themeToggle.addEventListener('click', function () {
     var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -41,24 +41,30 @@
   applyThemeLabel();
 
   /* ---------------- Textos ---------------- */
-  var STATUS_TEXT = { up: 'No ar', degraded: 'Lento', down: 'Fora do ar', unknown: 'Verificando' };
-  var rtf = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
-  var timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  var dateTimeFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  var pct = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  var LOCALE = 'pl-PL';
+  var STATUS_TEXT = { up: 'Dostępna', degraded: 'Wolna', down: 'Niedostępna', unknown: 'Sprawdzanie' };
+  var rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+  var timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  var dateTimeFmt = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  var pct = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+  var pluralRules = new Intl.PluralRules(LOCALE);
 
-  function plural(n, one, many) { return n === 1 ? one : many; }
+  // Polski ma trzy formy liczby mnogiej: 1 strona, 2–4 strony, 5+ stron (ale 22 strony, 25 stron).
+  function plural(n, forms) {
+    return forms[pluralRules.select(n)] || forms.many;
+  }
 
   function headlineFor(s) {
     var total = s.summary.total;
     var down = s.summary.down;
     var slow = s.summary.degraded;
     switch (s.overall) {
-      case 'operational': return 'Todos os ' + total + ' sites estão no ar';
-      case 'degraded': return 'Tudo no ar, mas ' + slow + ' ' + plural(slow, 'site está lento', 'sites estão lentos');
-      case 'partial_outage': return down + ' de ' + total + ' sites fora do ar';
-      case 'major_outage': return 'Todos os sites estão fora do ar';
-      default: return 'Verificando os sites';
+      case 'operational': return 'Wszystkie strony działają';
+      case 'degraded': return slow + ' ' +
+        plural(slow, { one: 'strona działa wolno', few: 'strony działają wolno', many: 'stron działa wolno' });
+      case 'partial_outage': return down + ' z ' + total + ' stron nie działa';
+      case 'major_outage': return 'Żadna strona nie działa';
+      default: return 'Sprawdzanie stron';
     }
   }
 
@@ -66,11 +72,19 @@
     var names = function (status) {
       return s.sites.filter(function (x) { return x.status === status; }).map(function (x) { return x.name; });
     };
-    if (s.overall === 'partial_outage') return 'Sem resposta: ' + names('down').join(', ') + '. O monitor confirma cada falha com uma segunda tentativa.';
-    if (s.overall === 'degraded') return 'Respondendo devagar: ' + names('degraded').join(', ') + '.';
-    if (s.overall === 'major_outage') return 'Nenhum site respondeu. Se todos caíram ao mesmo tempo, verifique também a rede do monitor.';
-    if (s.overall === 'operational') return 'Todos responderam normalmente na última verificação.';
-    return 'Conectando ao monitor.';
+    if (s.overall === 'partial_outage') return 'Brak odpowiedzi: ' + names('down').join(', ') + '. Monitor potwierdza każdą awarię drugą próbą.';
+    if (s.overall === 'degraded') return 'Wolne strony: ' + names('degraded').join(', ') + '. Pozostałe działają normalnie.';
+    if (s.overall === 'major_outage') return 'Żadna strona nie odpowiedziała. Jeśli wszystkie przestały działać jednocześnie, sprawdź też sieć monitora.';
+    if (s.overall === 'operational') return 'Wszystkie odpowiedziały prawidłowo przy ostatnim sprawdzeniu.';
+    return 'Łączenie z monitorem.';
+  }
+
+  // API zwraca część błędów po portugalsku; tutaj tłumaczymy je na polski.
+  function translateError(msg) {
+    var m = /^Timeout após (\d+) ms$/.exec(msg);
+    if (m) return 'Przekroczono limit czasu (' + m[1] + ' ms)';
+    if (msg === 'Erro desconhecido') return 'Nieznany błąd';
+    return msg;
   }
 
   function setHeadline(text, overall) {
@@ -123,13 +137,13 @@
     var c = chipFor(site);
     c.root.dataset.status = site.status;
     var down = site.status === 'down';
-    c.ms.textContent = site.responseTimeMs == null || down ? (down ? 'Erro' : '—') : site.responseTimeMs;
+    c.ms.textContent = site.responseTimeMs == null || down ? (down ? 'Błąd' : '—') : site.responseTimeMs;
     c.unit.hidden = down || site.responseTimeMs == null;
     c.status.textContent = STATUS_TEXT[site.status] || site.status;
 
     var detail = [];
-    if (down && site.error) detail.push(site.error);
-    if (site.uptimePercent != null) detail.push(pct.format(site.uptimePercent) + '% disponível');
+    if (down && site.error) detail.push(translateError(site.error));
+    if (site.uptimePercent != null) detail.push(pct.format(site.uptimePercent) + '% dostępności');
     c.detail.textContent = detail.join(', ');
 
     renderHistory(site.id);
@@ -158,11 +172,12 @@
       var ratio = entry.status === 'down' ? 1 : Math.max(0.12, (entry.responseTimeMs || 0) / max);
       t.style.height = Math.round(ratio * 100) + '%';
       t.title = dateTimeFmt.format(new Date(entry.checkedAt)) + ': ' +
-        (entry.status === 'down' ? 'fora do ar' : entry.responseTimeMs + ' ms');
+        (entry.status === 'down' ? 'niedostępna' : entry.responseTimeMs + ' ms');
     }
     c.history.setAttribute('aria-label', h.length
-      ? 'Últimas ' + h.length + ' verificações: ' + downCount + ' com falha.'
-      : 'Sem histórico ainda.');
+      ? 'Ostatnie ' + h.length + ' ' + plural(h.length, { one: 'sprawdzenie', few: 'sprawdzenia', many: 'sprawdzeń' }) +
+        ', w tym nieudane: ' + downCount + '.'
+      : 'Brak historii.');
   }
 
   function pushHistory(site) {
@@ -195,9 +210,9 @@
 
     if (s.monitoringSince) {
       var since = new Date(s.monitoringSince);
-      els.footer.textContent = 'Verificação automática a cada ' + s.intervalSeconds +
-        ' segundos. Disponibilidade calculada desde ' + timeFmt.format(since) +
-        ', quando o monitor ligou.';
+      els.footer.textContent = 'Automatyczne sprawdzanie co ' + s.intervalSeconds + ' ' +
+        plural(s.intervalSeconds, { one: 'sekundę', few: 'sekundy', many: 'sekund' }) +
+        '. Dostępność liczona od ' + timeFmt.format(since) + ', czyli od uruchomienia monitora.';
     }
     tick();
   }
@@ -206,8 +221,8 @@
     var s = state.snapshot;
     if (!s || !s.lastRunAt) { els.updated.textContent = ''; return; }
     var secs = Math.round((new Date(s.lastRunAt).getTime() - Date.now()) / 1000);
-    els.updated.textContent = 'Verificado ' + (Math.abs(secs) < 5 ? 'agora' : rtf.format(secs, 'second'));
-    if (Math.abs(secs) >= 120) els.updated.textContent = 'Verificado ' + rtf.format(Math.round(secs / 60), 'minute');
+    els.updated.textContent = 'Sprawdzono ' + (Math.abs(secs) < 5 ? 'przed chwilą' : rtf.format(secs, 'second'));
+    if (Math.abs(secs) >= 120) els.updated.textContent = 'Sprawdzono ' + rtf.format(Math.round(secs / 60), 'minute');
   }
   setInterval(tick, 1000);
 
@@ -237,27 +252,27 @@
   function connectEvents() {
     if (!('EventSource' in window)) {
       setInterval(function () { getJSON('/status', 30000).then(render).catch(function () {}); }, 60000);
-      setLive('open', 'Atualizando a cada minuto');
+      setLive('open', 'Odświeżanie co minutę');
       return;
     }
     source = new EventSource(API + '/events');
-    source.addEventListener('open', function () { setLive('open', 'Ao vivo'); });
+    source.addEventListener('open', function () { setLive('open', 'Na żywo'); });
     source.addEventListener('status', function (e) {
-      setLive('open', 'Ao vivo');
+      setLive('open', 'Na żywo');
       render(JSON.parse(e.data));
     });
     source.addEventListener('error', function () {
       // O navegador reconecta sozinho.
-      setLive('error', 'Reconectando');
+      setLive('error', 'Ponowne łączenie');
     });
   }
 
   function start() {
-    setLive('connecting', 'Conectando');
+    setLive('connecting', 'Łączenie');
     // Se demorar, provavelmente o servidor gratuito está acordando.
     var wakeTimer = setTimeout(function () {
-      setHeadline('Ligando o monitor', 'unknown');
-      els.subline.textContent = 'O servidor desliga quando ninguém acessa e leva até um minuto para voltar. Esta página atualiza sozinha.';
+      setHeadline('Uruchamianie monitora', 'unknown');
+      els.subline.textContent = 'Serwer wyłącza się, gdy nikt z niego nie korzysta, a uruchomienie trwa do minuty. Ta strona odświeży się sama.';
     }, 3500);
 
     getJSON('/status', 90000)
@@ -269,9 +284,9 @@
       .then(connectEvents)
       .catch(function () {
         clearTimeout(wakeTimer);
-        setLive('error', 'Sem conexão');
-        setHeadline('Monitor fora de alcance', 'unknown');
-        els.subline.textContent = 'A API em ' + API.replace(/^https?:\/\//, '') + ' não respondeu. Nova tentativa em 15 segundos.';
+        setLive('error', 'Brak połączenia');
+        setHeadline('Monitor nie odpowiada', 'unknown');
+        els.subline.textContent = 'API pod adresem ' + API.replace(/^https?:\/\//, '') + ' nie odpowiedziało. Kolejna próba za 15 sekund.';
         setTimeout(start, 15000);
       });
   }
